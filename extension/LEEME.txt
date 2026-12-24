@@ -1,0 +1,14 @@
+FollowBack — cómo instalarla en Chrome
+
+1. Abre Chrome y escribe en la barra de direcciones: chrome://extensions
+2. Arriba a la derecha, enciende "Modo de desarrollador".
+3. Toca "Cargar descomprimida" (Load unpacked) y elige esta carpeta: FollowBack
+4. Listo. Toca el icono de la pieza de rompecabezas (arriba a la derecha) y fija FollowBack con el pin.
+
+Para usarla: entra a Instagram, toca el botón de FollowBack y luego "Revisar mi cuenta".
+Para cerrar el panel: la X, la tecla Esc, o tocar el botón otra vez.
+
+Cada revisión se guarda en este Chrome, por cuenta. Así, desde la segunda vez, te dice quién se fue y quién llegó.
+Si un amigo entra a su Instagram en esta compu, le funciona igual con su cuenta.
+
+FollowBack solo lee: nunca sigue, deja de seguir, da like ni pide contraseña.
