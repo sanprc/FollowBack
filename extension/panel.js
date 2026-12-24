@@ -16,16 +16,6 @@
   function load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    if (!d) { // trae revisiones hechas antes con Claude, si las hay
-      try {
-        const o = JSON.parse(localStorage.getItem('claude_ig_snapshot_san_prc18_v2') || localStorage.getItem('claude_ig_snapshot_san_prc18') || 'null');
-        if (o && o.followers) {
-          const info = o.info || Object.fromEntries(Object.entries(o.names || {}).map(([k, n]) => [k, { n }]));
-          const dt = o.date ? (/T\d/.test(o.date) ? new Date(o.date).toLocaleString('es-CR', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : o.date) : 'tu revisión anterior';
-          d = { last: { followers: o.followers, following: o.following || [], info, date: dt }, history: [] };
-        }
-      } catch (e) {}
-    }
     return d || { last: null, history: [] };
   }
   function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
