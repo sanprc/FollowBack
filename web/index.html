@@ -131,7 +131,7 @@ main{padding:26px 0 60px}
   </aside>
   <div>
   <p id="demoNote" class="note" hidden style="margin:0 0 10px">Estás viendo un ejemplo con cuentas inventadas. Sube tu descarga para ver la tuya.</p>
-  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#6B6478" stroke-width="2"/><path d="M20 20l-4-4" stroke="#6B6478" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Buscar usuario" aria-label="Buscar usuario"></label>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#6B6478" stroke-width="2"/><path d="M20 20l-4-4" stroke="#6B6478" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Buscar usuario o nombre" aria-label="Buscar usuario o nombre"></label>
   <div class="list" id="list"></div>
   <p class="note" id="when"></p>
   <div class="row"><button id="copy">Copiar esta lista</button><button id="reset">Borrar historial</button></div>
@@ -205,14 +205,19 @@ try{store=JSON.parse(localStorage.getItem(KEY))||store}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 let R=null,tab='noSiguen',q='';
 
-function users(arr){return(arr||[]).map(it=>{const s=(it.string_list_data||[])[0]||{};let u=s.value||it.title||'';if(!u&&s.href)u=s.href.replace(/\/+$/,'').split('/').pop();return{u:u.trim(),t:s.timestamp||0}}).filter(x=>x.u)}
-function pick(o){if(Array.isArray(o))return users(o);for(const k in o)if(Array.isArray(o[k]))return users(o[k]);return[]}
+// Instagram guarda el texto con la codificación rota (UTF-8 leído como Latin-1): lo arreglamos.
+function fix(s){if(!s||!/[\u0080-\u00ff]/.test(s))return s||'';try{return decodeURIComponent(escape(s))}catch(e){return s}}
+function users(arr){return(arr||[]).map(it=>{
+  if(it.label_values){const lv={};it.label_values.forEach(x=>lv[x.label]=x.value);
+    const u=lv['Nombre de usuario']||lv['Username']||'';return{u:fix(u).trim(),t:it.timestamp||0,n:fix(lv['Nombre']||lv['Name']||'').trim()}}
+  const s=(it.string_list_data||[])[0]||{};let u=s.value||it.title||'';if(!u&&s.href)u=s.href.replace(/\/+$/,'').split('/').pop();return{u:fix(u).trim(),t:s.timestamp||0,n:''}}).filter(x=>x.u)}
+function pick(o){if(Array.isArray(o))return users(o);for(const k in o)if(Array.isArray(o[k]))return users(o[k]);return o&&o.label_values?users([o]):[]}
 
 async function read(files){
-  const g={followers:new Map(),following:new Map(),pending:new Map(),diag:{html:0,json:0,other:0,zip:0,names:[]}};
+  const g={followers:new Map(),following:new Map(),pending:new Map(),names:{},diag:{html:0,json:0,other:0,zip:0,names:[]}};
   const take=(name,text)=>{const n=name.toLowerCase();g.diag.json++;let k=null;
     if(/followers(_\d+)?\.json$/.test(n))k='followers';else if(/(^|\/)following\.json$/.test(n))k='following';else if(/pending_follow_requests\.json$/.test(n))k='pending';
-    if(!k)return;try{pick(JSON.parse(text)).forEach(x=>g[k].set(x.u,x.t))}catch(e){}};
+    if(!k)return;try{pick(JSON.parse(text)).forEach(x=>{g[k].set(x.u,x.t);if(x.n)g.names[x.u]=x.n})}catch(e){}};
   for(const f of files){
     if(/\.zip$/i.test(f.name)){
       if(!window.JSZip)throw new Error('nolib');
@@ -234,7 +239,7 @@ function compute(g){
   const F=[...g.followers.keys()],G=[...g.following.keys()],P=[...g.pending.keys()];
   const fs=g.followers,gs=g.following,prev=store.last;
   const pf=prev?new Set(prev.followers):null;
-  R={F,G,since:{...Object.fromEntries(g.followers),...Object.fromEntries(g.pending)},prevDate:prev?prev.date:null,
+  R={F,G,names:g.names||{},since:{...Object.fromEntries(g.followers),...Object.fromEntries(g.pending)},prevDate:prev?prev.date:null,
     noSiguen:G.filter(u=>!fs.has(u)).sort(),
     fueron:prev?prev.followers.filter(u=>!fs.has(u)):null,
     nuevos:prev?F.filter(u=>!pf.has(u)):null,
@@ -271,8 +276,8 @@ function list(){
   const s=q.trim().toLowerCase(),shown=arr.filter(u=>u.toLowerCase().includes(s));
   if(!shown.length){el.innerHTML=`<p class="empty" style="grid-column:1/-1">${s?'Nadie con ese usuario aquí.':'Nadie en esta lista.'}</p>`;return}
   const tg=TAG[tab];
-  el.innerHTML=shown.slice(0,800).map(u=>{const since=R.since[u]&&(tab==='pendientes'?'Enviada el ':'Te sigue desde ')+fmt(R.since[u]);
-    return `<a class="person" href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener"><span class="ava"><i>${esc(u.replace(/[^a-z0-9]/i,'')[0]||'@').toUpperCase()}</i></span><span class="who"><b>@${esc(u)}</b><span>${esc(since||'')}</span></span>${tg?`<span class="tag ${tg[1]}">${tg[0]}</span>`:''}</a>`}).join('');
+  el.innerHTML=shown.slice(0,800).map(u=>{const nm=R.names[u]||'';const since=R.since[u]&&(tab==='pendientes'?'Enviada el ':'Te sigue desde ')+fmt(R.since[u]);
+    return `<a class="person" href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener"><span class="ava"><i>${esc(((nm.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/)||u.match(/[a-z0-9]/i)||['@'])[0]).toUpperCase())}</i></span><span class="who"><b>@${esc(u)}</b><span>${esc([R.names[u],since].filter(Boolean).join(' · '))}</span></span>${tg?`<span class="tag ${tg[1]}">${tg[0]}</span>`:''}</a>`}).join('');
 }
 function historial(){
   const H=(demoMode&&window.__demoStore?window.__demoStore:store).history,pts=H.slice(0,6).reverse();
