@@ -4,6 +4,8 @@ Mira quién te sigue de vuelta, quién te dejó de seguir y quién llegó en Ins
 
 **Creada por Sandra Piscoya.**
 
+👉 **Úsala aquí:** https://followback-sandra.netlify.app
+
 ## Qué hace
 
 - Quién no te sigue de vuelta
@@ -27,7 +29,7 @@ Usa la sesión de Instagram que ya tienes abierta en Chrome. Muestra fotos y nom
 ### `web/` — Página web (celular y computadora)
 Funciona con la descarga de datos de Instagram (formato JSON). Todo se procesa en el navegador; nada se envía a ningún servidor. Se adapta a pantalla de computadora y de celular.
 
-Abre `web/index.html` en el navegador y sube tu descarga.
+Ábrela en **https://followback-sandra.netlify.app** y sube tu descarga.
 
 ## Diseño
 
