@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FollowBack</title>
+<meta name="claude:search" content="FollowBack es una herramienta para revisar seguidores de Instagram a partir de la descarga oficial de datos. Subes el .zip o los .json y muestra quién no te sigue de vuelta, quién te dejó de seguir, seguidores nuevos y solicitudes enviadas pendientes, con historial de revisiones. Diseño holográfico cromado con reflejos rosa, lila, menta y dorado. Parecido a un rastreador de unfollowers, sin pedir contraseña.">
+<meta name="theme-color" content="#CDBDFF">
+<meta name="apple-mobile-web-app-title" content="FollowBack">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#2B2350;--mut:#6B6478;--line:#E2E3EB;--soft:#EEEFF4;--vio:#7B5CE6;--holo:linear-gradient(125deg,#D9DCE4 0%,#F4C9EC 28%,#CDBDFF 52%,#B9F2E1 76%,#F4E6B4 100%)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,.brand,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em;margin:0}
+button,label.btn{font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+.w{max-width:760px;margin:0 auto;padding-inline:max(18px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+@media (min-width:960px){
+  .w{max-width:1240px;padding-inline:32px}
+  header{padding:26px 0 44px}
+  header .hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:end}
+  header h1{font-size:64px;margin-top:40px}
+  header .up{margin-top:0;flex-direction:column;align-items:stretch;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);border-radius:24px;padding:22px;backdrop-filter:blur(6px)}
+  header .up label.btn{justify-content:center}
+  header .rings{right:-60px;top:-160px;width:520px;height:520px}
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:32px;align-items:start}
+  .side{position:sticky;top:20px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs{flex-direction:column;overflow:visible;margin:18px 0 0}
+  .tabs button{justify-content:space-between;display:flex;align-items:center;text-align:left;min-height:46px;font-size:15px}
+  .list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+  #hist .histgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--holo);background-size:200% 200%;animation:shine 14s ease-in-out infinite alternate;padding:calc(18px + env(safe-area-inset-top)) 0 30px;position:relative;overflow:hidden}
+@keyframes shine{to{background-position:100% 100%}}
+header .rings{position:absolute;right:-140px;top:-140px;opacity:.4;pointer-events:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative}
+.brand{display:flex;align-items:center;gap:8px;font-size:22px}
+header h1{font-size:clamp(34px,9vw,52px);line-height:1.02;margin-top:34px;max-width:14ch;position:relative}
+header p{color:#3E3566;max-width:46ch;margin:12px 0 0;position:relative}
+.up{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:relative}
+label.btn{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 22px;border-radius:18px;background:var(--ink);color:#fff}
+label.btn:hover{background:#3B2F6E}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+#status{font-size:14px;color:#3E3566}
+.pill{border:0;background:rgba(255,255,255,.6);border-radius:12px;min-height:40px;padding:0 14px;font-size:14px;color:var(--ink)}
+</style>
+<header>
+  <svg class="rings" width="320" height="320" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="140" fill="none" stroke="#fff" stroke-width="2"/><circle cx="150" cy="150" r="98" fill="none" stroke="#fff" stroke-width="2"/><circle cx="150" cy="150" r="56" fill="none" stroke="#fff" stroke-width="2"/></svg>
+  <div class="w">
+    <div class="top">
+      <span class="brand"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#2B2350" stroke-width="2.5"/><circle cx="17" cy="17" r="9" fill="none" stroke="#2B2350" stroke-width="2.5" opacity=".6"/><circle cx="17" cy="17" r="3.5" fill="#7B5CE6"/><path d="M17 17 L29 8" stroke="#7B5CE6" stroke-width="2.5" stroke-linecap="round"/></svg>FollowBack</span>
+      <span style="display:flex;gap:8px"><button class="pill" id="helpBtn">¿Necesitas ayuda?</button><button class="pill" id="histBtn" hidden>Historial</button></span>
+    </div>
+    <div class="hero"><div>
+    <h1 id="headline">Mira quién te sigue de verdad.</h1>
+    <p id="lead">Sube la descarga de tus datos de Instagram y te digo quién no te sigue de vuelta, quién se fue y a quién le mandaste solicitud. Todo se queda en tu teléfono: no se envía a ningún lado.</p>
+    </div>
+    <div class="up">
+      <label class="btn" for="file"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M5 20h14" fill="none" stroke="#8EF0CF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="btnText">Subir mi descarga</span></label>
+      <input type="file" id="file" multiple accept=".zip,.json,application/zip,application/json">
+      <button class="pill" id="demo" style="background:rgba(255,255,255,.7)">Ver ejemplo</button>
+      <span id="status"></span>
+    </div>
+    </div>
+  </div>
+</header>
+
+<style>
+main{padding:26px 0 60px}
+.steps{display:grid;gap:12px;margin-top:14px;counter-reset:s}
+.step{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:18px;background:linear-gradient(135deg,#F4F5F8,#ECE7FB);border:1px solid #DCDDE6}
+.step b.n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--holo);display:flex;align-items:center;justify-content:center;font:700 16px "Space Grotesk",system-ui}
+.step p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.note{font-size:14px;color:var(--mut);margin-top:16px}
+.home{margin-top:22px;padding:16px;border-radius:18px;border:1px dashed #CDBDFF;font-size:15px}
+</style>
+<main class="w">
+<section id="intro">
+  <h2 style="font-size:26px">Cómo sacar tu descarga</h2>
+  <div class="steps">
+    <div class="step"><b class="n">1</b><div><b>Abre Instagram</b><p>Perfil → menú ☰ → Centro de cuentas → Tu información y permisos → Exportar tu información.</p></div></div>
+    <div class="step"><b class="n">2</b><div><b>Elige solo "Seguidores y seguidos"</b><p>Exportar al dispositivo · formato JSON · desde el principio.</p></div></div>
+    <div class="step"><b class="n">3</b><div><b>Descárgala y súbela aquí</b><p>Cuando Instagram te avise, descarga el .zip y tócalo en "Subir mi descarga".</p></div></div>
+  </div>
+  <div class="home"><b>Tenla como app:</b> en el iPhone, abre esta página en Safari → Compartir → <b>Agregar a inicio</b>. En Android, menú ⋮ → <b>Agregar a la pantalla principal</b>.</div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:640px) and (max-width:959px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat{border-radius:16px;padding:14px;background:linear-gradient(135deg,#F4F5F8,#ECE7FB);border:1px solid #DCDDE6}
+.stat .num{display:block;font-size:30px;line-height:1}
+.stat span{font-size:13px;color:var(--mut)}
+.stat.dark{background:var(--ink);border-color:var(--ink);color:#fff}.stat.dark span{color:#E6E1F5}
+.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:22px 0 10px;padding-bottom:2px}
+.tabs button{flex:none;border:0;border-radius:12px;min-height:42px;padding:0 14px;background:var(--soft);color:var(--ink);font-size:14px}
+.tabs button.on{background:var(--ink);color:#fff}
+.tabs small{opacity:.7;margin-left:4px}
+.search{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:14px;padding:0 14px;min-height:48px}
+.search input{border:0;background:transparent;font:16px Inter,system-ui,sans-serif;color:var(--ink);flex:1;outline:none}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:12px}
+.person{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;border:1px solid var(--line);text-decoration:none;color:var(--ink);background:#fff}
+.person:hover{border-color:#CDBDFF;background:#FAF8FF}
+.ava{width:46px;height:46px;border-radius:50%;flex:none;padding:2px;background:var(--holo)}
+.ava i{width:100%;height:100%;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font:700 18px "Space Grotesk",system-ui;font-style:normal}
+.who{flex:1;min-width:0}
+.who b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who span{display:block;font-size:13px;color:var(--mut)}
+.tag{flex:none;font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px}
+.t-fue{background:#F7DDF1;color:#8A1F6E}.t-new{background:#D6F8EC;color:#0F5E47}.t-no{background:var(--soft);color:var(--ink)}.t-pen{background:#F4E6B4;color:#5C4600}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.row button{border:0;border-radius:14px;min-height:46px;padding:0 16px;background:var(--soft);color:var(--ink);font-size:15px}
+</style>
+<section id="res" hidden>
+ <div class="layout">
+  <aside class="side">
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  </aside>
+  <div>
+  <p id="demoNote" class="note" hidden style="margin:0 0 10px">Estás viendo un ejemplo con cuentas inventadas. Sube tu descarga para ver la tuya.</p>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#6B6478" stroke-width="2"/><path d="M20 20l-4-4" stroke="#6B6478" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Buscar usuario" aria-label="Buscar usuario"></label>
+  <div class="list" id="list"></div>
+  <p class="note" id="when"></p>
+  <div class="row"><button id="copy">Copiar esta lista</button><button id="reset">Borrar historial</button></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.chart{margin-top:16px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#F4F5F8,#ECE7FB);border:1px solid #DCDDE6}
+.bars{display:flex;align-items:flex-end;gap:12px;height:130px;margin-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.bars i{display:block;width:100%;border-radius:10px;background:#CDBDFF}
+.bars div:last-child i{background:linear-gradient(180deg,#F4C9EC,#7B5CE6)}
+.labels{display:flex;gap:12px;margin-top:6px;font-size:12px;color:var(--mut);text-align:center}.labels span{flex:1}
+.entry{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:12px}
+.entry .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.entry p{margin:10px 0 0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+</style>
+<section id="hist" hidden>
+  <button class="pill" id="back" style="background:var(--soft)">← Volver</button>
+  <h2 style="font-size:28px;margin-top:14px">Tus seguidores, revisión a revisión</h2>
+  <div id="histBody" class="histgrid"></div>
+</section>
+<style>
+.prob{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:20px;background:#FFF6FC;border:1px solid #F2C4E6;margin-bottom:22px}
+.prob .ic{flex:none;width:40px;height:40px;border-radius:12px;background:#F7DDF1;display:flex;align-items:center;justify-content:center}
+.prob h3{margin:0;font:700 19px "Space Grotesk",system-ui,sans-serif}
+.prob ol{margin:10px 0 0;padding-left:20px;color:#3E3566}
+.prob li{margin:4px 0}
+.prob .ok{background:#D6F8EC;border-color:#A8EAD2}
+.faq details{border:1px solid var(--line);border-radius:16px;padding:0 16px;margin-top:10px;background:#fff}
+.faq summary{cursor:pointer;min-height:52px;display:flex;align-items:center;font-weight:600;list-style:none;gap:10px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";margin-left:auto;font:700 22px "Space Grotesk",system-ui;color:var(--vio)}
+.faq details[open] summary::after{content:"–"}
+.faq details p,.faq details ol{margin:0 0 14px;color:#3E3566}
+.faq ol{padding-left:20px}
+</style>
+<div id="prob" class="prob" hidden role="alert"></div>
+<section id="help" hidden class="faq">
+  <button class="pill" id="helpBack" style="background:var(--soft)">← Volver</button>
+  <h2 style="font-size:28px;margin-top:14px">¿En qué te podemos ayudar?</h2>
+  <p style="color:var(--mut);margin:6px 0 4px">Toca tu problema y te decimos cómo resolverlo.</p>
+  <details><summary>El .zip no abre o dice que está dañado</summary><ol><li>Seguramente no se descargó completo. Vuelve al correo o a Instagram y <b>descárgalo otra vez</b>, con buena señal o con Wi-Fi.</li><li>Espera a que termine del todo antes de subirlo (en el iPhone, revisa que en Descargas no siga cargando).</li><li>Si sigue fallando, descomprime el .zip en tu teléfono o compu y sube los archivos <b>followers_1.json</b> y <b>following.json</b>.</li></ol></details>
+  <details><summary>Dice que no encontró seguidores</summary><ol><li>Revisa que pediste <b>Seguidores y seguidos</b> en la descarga. Si pediste otra información, no viene.</li><li>Pide la descarga otra vez: Centro de cuentas → Tu información y permisos → Exportar tu información → marca solo <b>Seguidores y seguidos</b>.</li></ol></details>
+  <details><summary>Me descargó archivos .html en vez de .json</summary><ol><li>La descarga se pidió en formato <b>HTML</b>. FollowBack necesita <b>JSON</b>.</li><li>Pide una nueva descarga y en <b>Formato</b> elige <b>JSON</b>.</li></ol></details>
+  <details><summary>Todavía no me llega la descarga</summary><ol><li>Instagram tarda desde unos minutos hasta unas horas. Te avisa por correo y en la app.</li><li>Puedes revisar el avance en Centro de cuentas → Exportar tu información. Si dice "Solicitado", todavía se está preparando.</li><li>Ojo: cuando esté lista, solo tienes <b>4 días</b> para descargarla.</li></ol></details>
+  <details><summary>No me dice quién me dejó de seguir</summary><ol><li>Para saberlo, FollowBack compara dos descargas. La primera vez solo guarda tu lista.</li><li>Pide otra descarga otro día y súbela <b>en el mismo teléfono y navegador</b>: ahí te dice quién se fue y quién llegó.</li></ol></details>
+  <details><summary>Perdí mi historial</summary><ol><li>El historial se guarda solo en el teléfono y navegador donde usas FollowBack. Si borraste los datos del navegador, cambiaste de teléfono o usaste modo incógnito, se borra.</li><li>Sube tu descarga más reciente para empezar de nuevo.</li></ol></details>
+  <details><summary>No me sale la foto ni el nombre de las personas</summary><p>La descarga de Instagram solo trae el @usuario y la fecha desde que te sigue; no trae fotos ni nombres. Toca a cualquier persona para abrir su perfil en Instagram.</p></details>
+  <details><summary>¿Es seguro? ¿Me van a pedir mi contraseña?</summary><p>Nunca. FollowBack solo lee el archivo que tú subes, y todo se queda en tu teléfono: no se envía a ningún lado. Si alguna app te pide tu contraseña de Instagram para ver tus seguidores, no se la des.</p></details>
+</section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding:22px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;color:var(--mut)}
+footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+footer b{color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif}
+footer .sig{background:var(--holo);padding:4px 10px;border-radius:999px;color:var(--ink);font-weight:600}
+</style>
+<footer><div class="w"><span><b>FollowBack</b> · Solo lee tu descarga. Nunca pide contraseña.</span><span>Creada por <span class="sig">Sandra Piscoya</span></span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const KEY='followback_web';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let store={last:null,history:[]};
+try{store=JSON.parse(localStorage.getItem(KEY))||store}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+let R=null,tab='noSiguen',q='';
+
+function users(arr){return(arr||[]).map(it=>{const s=(it.string_list_data||[])[0]||{};let u=s.value||it.title||'';if(!u&&s.href)u=s.href.replace(/\/+$/,'').split('/').pop();return{u:u.trim(),t:s.timestamp||0}}).filter(x=>x.u)}
+function pick(o){if(Array.isArray(o))return users(o);for(const k in o)if(Array.isArray(o[k]))return users(o[k]);return[]}
+
+async function read(files){
+  const g={followers:new Map(),following:new Map(),pending:new Map(),diag:{html:0,json:0,other:0,zip:0,names:[]}};
+  const take=(name,text)=>{const n=name.toLowerCase();g.diag.json++;let k=null;
+    if(/followers(_\d+)?\.json$/.test(n))k='followers';else if(/(^|\/)following\.json$/.test(n))k='following';else if(/pending_follow_requests\.json$/.test(n))k='pending';
+    if(!k)return;try{pick(JSON.parse(text)).forEach(x=>g[k].set(x.u,x.t))}catch(e){}};
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)){
+      if(!window.JSZip)throw new Error('nolib');
+      $('status').textContent='Abriendo '+f.name+'…';
+      g.diag.zip++;
+      let z;try{z=await JSZip.loadAsync(f)}catch(e){throw new Error('badzip')}
+      const jobs=[];
+      z.forEach((p,e)=>{if(e.dir)return;g.diag.names.push(p);if(/\.json$/i.test(p))jobs.push(e.async('string').then(t=>take(p,t)));else if(/\.html?$/i.test(p))g.diag.html++});
+      try{await Promise.all(jobs)}catch(e){throw new Error('badzip')}
+    }else if(/\.json$/i.test(f.name))take(f.name,await f.text());
+    else if(/\.html?$/i.test(f.name))g.diag.html++;
+    else g.diag.other++;
+  }
+  return g;
+}
+
+const fmt=t=>t?new Date(t*1000).toLocaleDateString('es-CR',{day:'numeric',month:'short',year:'numeric'}):'';
+function compute(g){
+  const F=[...g.followers.keys()],G=[...g.following.keys()],P=[...g.pending.keys()];
+  const fs=g.followers,gs=g.following,prev=store.last;
+  const pf=prev?new Set(prev.followers):null;
+  R={F,G,since:{...Object.fromEntries(g.followers),...Object.fromEntries(g.pending)},prevDate:prev?prev.date:null,
+    noSiguen:G.filter(u=>!fs.has(u)).sort(),
+    fueron:prev?prev.followers.filter(u=>!fs.has(u)):null,
+    nuevos:prev?F.filter(u=>!pf.has(u)):null,
+    pendientes:P,
+    noSigues:F.filter(u=>!gs.has(u)).sort(),
+    seguidores:F,seguidos:G};
+  const d=new Date().toLocaleDateString('es-CR',{day:'numeric',month:'short'});
+  store.history.unshift({date:d,nF:F.length,nG:G.length,fueron:R.fueron||[],nuevos:R.nuevos||[]});
+  store.history=store.history.slice(0,30);
+  R.date=d;store.last={followers:F,date:d};if(!demoMode)save();
+  tab=R.fueron&&R.fueron.length?'fueron':'noSiguen';
+}
+
+const TABS=[['fueron','Se fueron'],['noSiguen','No te siguen'],['pendientes','Solicitudes enviadas'],['nuevos','Nuevos'],['noSigues','No sigues'],['seguidores','Seguidores'],['seguidos','Seguidos']];
+const TAG={fueron:['Se fue','t-fue'],noSiguen:['No te sigue','t-no'],pendientes:['Pendiente','t-pen'],nuevos:['Nuevo','t-new'],noSigues:['Te sigue','t-no']};
+
+function render(){
+  const n=R.fueron?R.fueron.length:null;
+  $('headline').textContent=n===null?'Primera revisión lista':n===0?'Nadie te dejó de seguir':n===1?'1 persona te dejó de seguir':n+' personas te dejaron de seguir';
+  $('lead').textContent=R.prevDate?'Comparado con tu revisión del '+R.prevDate+'.':'La próxima vez que subas una descarga te diré quién se fue y quién llegó.';
+  $('btnText').textContent='Subir otra descarga';
+  const st=[[R.F.length,'seguidores'],[R.G.length,'seguidos'],[R.noSiguen.length,'no te siguen de vuelta',1],[R.pendientes.length,'solicitudes enviadas']];
+  $('stats').innerHTML=st.map(([v,l,d])=>`<div class="stat${d?' dark':''}"><b class="num">${esc(v)}</b><span>${l}</span></div>`).join('');
+  tabs();list();
+  $('when').textContent='Revisado el '+R.date+'. Solo se guarda en este navegador.';
+  $('intro').hidden=true;$('hist').hidden=true;$('help').hidden=true;$('res').hidden=false;$('histBtn').hidden=false;
+}
+function tabs(){
+  $('tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-k="${k}" class="${k===tab?'on':''}" aria-selected="${k===tab}">${l}${R[k]?`<small>${R[k].length}</small>`:''}</button>`).join('');
+}
+function list(){
+  const arr=R[tab],el=$('list');
+  if(arr===null){el.innerHTML='<p class="empty" style="grid-column:1/-1">Esto lo sabrás desde tu segunda descarga.</p>';return}
+  const s=q.trim().toLowerCase(),shown=arr.filter(u=>u.toLowerCase().includes(s));
+  if(!shown.length){el.innerHTML=`<p class="empty" style="grid-column:1/-1">${s?'Nadie con ese usuario aquí.':'Nadie en esta lista.'}</p>`;return}
+  const tg=TAG[tab];
+  el.innerHTML=shown.slice(0,800).map(u=>{const since=R.since[u]&&(tab==='pendientes'?'Enviada el ':'Te sigue desde ')+fmt(R.since[u]);
+    return `<a class="person" href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener"><span class="ava"><i>${esc(u.replace(/[^a-z0-9]/i,'')[0]||'@').toUpperCase()}</i></span><span class="who"><b>@${esc(u)}</b><span>${esc(since||'')}</span></span>${tg?`<span class="tag ${tg[1]}">${tg[0]}</span>`:''}</a>`}).join('');
+}
+function historial(){
+  const H=(demoMode&&window.__demoStore?window.__demoStore:store).history,pts=H.slice(0,6).reverse();
+  const mx=Math.max(...pts.map(p=>p.nF),1),mn=Math.min(...pts.map(p=>p.nF),mx);
+  const h=v=>40+(mx===mn?40:Math.round((v-mn)/(mx-mn)*60));
+  $('histBody').innerHTML='<div>'+(pts.length?`<div class="chart"><div style="display:flex;justify-content:space-between;font-size:13px;color:#6B6478"><span>Seguidores</span><span>Últimas ${pts.length}</span></div><div class="bars">${pts.map(p=>`<div>${p.nF}<i style="height:${h(p.nF)}px"></i></div>`).join('')}</div><div class="labels">${pts.map(p=>`<span>${esc(p.date)}</span>`).join('')}</div></div>`:'')+'</div><div>'+
+  (H.length?H.map(e=>`<div class="entry"><div style="display:flex;justify-content:space-between;align-items:baseline"><b class="num" style="font-size:18px">${esc(e.date)}</b><span style="font-size:13px;color:#6B6478">${e.nF} seguidores</span></div><div class="chips"><span class="tag t-fue">−${e.fueron.length} ${e.fueron.length===1?'se fue':'se fueron'}</span><span class="tag t-new">+${e.nuevos.length} ${e.nuevos.length===1?'nuevo':'nuevos'}</span></div>${e.fueron.length?`<p>Se fueron: ${e.fueron.map(u=>'@'+esc(u)).join(', ')}</p>`:''}${e.nuevos.length?`<p>Llegaron: ${e.nuevos.map(u=>'@'+esc(u)).join(', ')}</p>`:''}</div>`).join(''):'<p class="empty">Todavía no hay revisiones.</p>')+'</div>';
+  $('intro').hidden=true;$('res').hidden=true;$('help').hidden=true;$('hist').hidden=false;
+}
+
+const PROB={
+  badzip:['El archivo no se descargó completo',['Seguramente la descarga se cortó. Vuelve al correo de Instagram o a Centro de cuentas y <b>descárgala otra vez</b>, con buena señal o Wi-Fi.','Espera a que termine del todo antes de subirla.','Si sigue fallando, descomprime el .zip y sube los archivos <b>followers_1.json</b> y <b>following.json</b>.']],
+  nolib:['No se pudo abrir el .zip en este navegador',['Revisa tu conexión a internet y recarga la página.','O descomprime el .zip y sube los archivos <b>followers_1.json</b> y <b>following.json</b>.']],
+  html:['Tu descarga está en formato HTML',['FollowBack necesita la descarga en <b>JSON</b>.','Pide una nueva: Centro de cuentas → Tu información y permisos → Exportar tu información.','En <b>Formato</b> elige <b>JSON</b> y marca solo <b>Seguidores y seguidos</b>.']],
+  other:['Ese archivo no es de Instagram',['Sube el <b>.zip</b> que te dio Instagram, o los archivos <b>.json</b> que vienen adentro.','Si no lo encuentras, búscalo en <b>Descargas</b> o vuelve a bajarlo desde el correo de Instagram.']],
+  nodata:['Tu descarga no trae seguidores',['Seguramente al pedirla no marcaste <b>Seguidores y seguidos</b>.','Pide una nueva descarga y marca solo esa opción, en formato <b>JSON</b>.']],
+  partial:['Falta una parte de tu descarga',['Encontré solo tus {have}, pero no tus {miss}.','Si subiste archivos sueltos, sube también <b>{file}</b>.','Si subiste el .zip, vuelve a descargarlo: puede que no haya bajado completo.']],
+  error:['Algo salió mal al leer tu archivo',['Vuelve a descargar el archivo desde Instagram e inténtalo otra vez.','Si sigue pasando, prueba en otro navegador (Chrome o Safari).']]
+};
+function problem(k,vars){
+  const [t,steps]=PROB[k];const f=x=>x.replace(/\{(\w+)\}/g,(m,v)=>(vars||{})[v]||'');
+  $('prob').innerHTML=`<span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#8A1F6E" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="#8A1F6E" stroke-width="2.4" stroke-linecap="round"/></svg></span><div><h3>${f(t)}</h3><ol>${steps.map(x=>'<li>'+f(x)+'</li>').join('')}</ol><button class="pill" id="probHelp" style="background:#F7DDF1;margin-top:10px">Ver más ayuda</button></div>`;
+  $('prob').hidden=false;$('status').textContent='';
+  $('probHelp').onclick=showHelp;
+  $('prob').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function showHelp(){$('intro').hidden=true;$('res').hidden=true;$('hist').hidden=true;$('help').hidden=false;$('help').scrollIntoView({block:'start'})}
+async function handle(files){
+  if(!files.length)return;
+  $('prob').hidden=true;
+  $('status').textContent='Leyendo…';
+  try{
+    const g=await read(files),d=g.diag;
+    if(!g.followers.size&&!g.following.size){
+      if(d.html&&!d.json)return problem('html');
+      if(d.other&&!d.json&&!d.zip)return problem('other');
+      return problem('nodata');
+    }
+    if(!g.followers.size)return problem('partial',{have:'seguidos',miss:'seguidores',file:'followers_1.json'});
+    if(!g.following.size)return problem('partial',{have:'seguidores',miss:'seguidos',file:'following.json'});
+    demoMode=false;$('demoNote').hidden=true;compute(g);$('status').textContent='';render();scrollTo({top:0});
+  }catch(e){problem(PROB[e.message]?e.message:'error')}
+}
+$('file').addEventListener('change',e=>{handle([...e.target.files]);e.target.value=''});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.k;tabs();list()}});
+$('q').addEventListener('input',e=>{q=e.target.value;list()});
+$('histBtn').addEventListener('click',historial);
+$('helpBtn').addEventListener('click',showHelp);
+$('helpBack').addEventListener('click',()=>{$('help').hidden=true;if(R)render();else $('intro').hidden=false});
+$('back').addEventListener('click',()=>R?render():($('hist').hidden=true,$('intro').hidden=false));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText((R[tab]||[]).map(u=>'@'+u).join('\n'));$('copy').textContent='¡Copiada!'}catch(e){$('copy').textContent='No se pudo copiar'}setTimeout(()=>$('copy').textContent='Copiar esta lista',1500)});
+$('reset').addEventListener('click',()=>{store={last:null,history:[]};save();$('reset').textContent='Historial borrado'});
+
+let demoMode=false;
+$('demo').addEventListener('click',()=>{
+  const names=['vale.mrn','cris_08','andres.vq','mafe_22','jose.alfaro','lu.nails','ari.cr','dani_mtz','sofi.ag','kevin.r10','nati.solis','gabo_cr','paula.mg','sam_ortiz','emi.rojas','fer.chacon','lau.picado','memo_jr','isa.brenes','tomi.vargas','mari.quesada','jp.mora','tienda.lunar','dj.kael'];
+  const now=Date.now()/1000;
+  const fo=new Map(names.slice(2,22).map((u,i)=>[u,now-86400*(30+i*40)]));
+  const fg=new Map(['andres.vq','mafe_22','jose.alfaro','ari.cr','sofi.ag','nati.solis','gabo_cr','tienda.lunar','dj.kael','kevin.r10'].map(u=>[u,0]));
+  const pe=new Map([['studio.luz',now-86400*3],['beto.cr',now-86400*12]]);
+  const keep=store;store={last:{followers:['vale.mrn','cris_08',...names.slice(3,22)],date:'18 dic'},history:[{date:'18 dic',nF:21,nG:10,fueron:['nico.q'],nuevos:['ari.cr']},{date:'10 dic',nF:21,nG:9,fueron:[],nuevos:['nico.q','paula.mg']}]};
+  $('prob').hidden=true;demoMode=true;compute({followers:fo,following:fg,pending:pe});
+  window.__demoStore=store;store=keep;render();$('demoNote').hidden=false;$('when').textContent='Ejemplo con cuentas inventadas.';
+});
+if(store.history.length)$('histBtn').hidden=false;
+}
+</script>
+</body>
+</html>
