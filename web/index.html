@@ -120,6 +120,9 @@ main{padding:26px 0 60px}
 .tag{flex:none;font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px}
 .t-fue{background:#F7DDF1;color:#8A1F6E}.t-new{background:#D6F8EC;color:#0F5E47}.t-no{background:var(--soft);color:var(--ink)}.t-pen{background:#F4E6B4;color:#5C4600}
 .empty{color:var(--mut);text-align:center;padding:30px 10px}
+.desc{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#F1EEFA;font-size:15px;color:#3E3566}
+.desc b{color:var(--ink)}
+.desc small{display:block;margin-top:6px;font-size:13px;color:#6B6478}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .row button{border:0;border-radius:14px;min-height:46px;padding:0 16px;background:var(--soft);color:var(--ink);font-size:15px}
 </style>
@@ -130,6 +133,7 @@ main{padding:26px 0 60px}
   <div class="tabs" id="tabs" role="tablist"></div>
   </aside>
   <div>
+  <div id="desc" class="desc"></div>
   <p id="demoNote" class="note" hidden style="margin:0 0 10px">Estás viendo un ejemplo con cuentas inventadas. Sube tu descarga para ver la tuya.</p>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#6B6478" stroke-width="2"/><path d="M20 20l-4-4" stroke="#6B6478" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Buscar usuario o nombre" aria-label="Buscar usuario o nombre"></label>
   <div class="list" id="list"></div>
@@ -156,6 +160,7 @@ main{padding:26px 0 60px}
   <div id="histBody" class="histgrid"></div>
 </section>
 <style>
+.prob[hidden]{display:none}
 .prob{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:20px;background:#FFF6FC;border:1px solid #F2C4E6;margin-bottom:22px}
 .prob .ic{flex:none;width:40px;height:40px;border-radius:12px;background:#F7DDF1;display:flex;align-items:center;justify-content:center}
 .prob h3{margin:0;font:700 19px "Space Grotesk",system-ui,sans-serif}
@@ -239,7 +244,7 @@ function compute(g){
   const F=[...g.followers.keys()],G=[...g.following.keys()],P=[...g.pending.keys()];
   const fs=g.followers,gs=g.following,prev=store.last;
   const pf=prev?new Set(prev.followers):null;
-  R={F,G,names:g.names||{},since:{...Object.fromEntries(g.followers),...Object.fromEntries(g.pending)},prevDate:prev?prev.date:null,
+  R={F,G,names:g.names||{},fSince:Object.fromEntries(g.followers),gSince:Object.fromEntries(g.following),pSince:Object.fromEntries(g.pending),prevDate:prev?prev.date:null,
     noSiguen:G.filter(u=>!fs.has(u)).sort(),
     fueron:prev?prev.followers.filter(u=>!fs.has(u)):null,
     nuevos:prev?F.filter(u=>!pf.has(u)):null,
@@ -253,9 +258,19 @@ function compute(g){
   tab=R.fueron&&R.fueron.length?'fueron':'noSiguen';
 }
 
-const TABS=[['fueron','Se fueron'],['noSiguen','No te siguen'],['pendientes','Solicitudes enviadas'],['nuevos','Nuevos'],['noSigues','No sigues'],['seguidores','Seguidores'],['seguidos','Seguidos']];
+const TABS=[['fueron','Se fueron'],['noSiguen','No te siguen de vuelta'],['pendientes','Solicitudes enviadas'],['nuevos','Nuevos'],['noSigues','No sigues'],['seguidores','Seguidores'],['seguidos','Seguidos']];
 const TAG={fueron:['Se fue','t-fue'],noSiguen:['No te sigue','t-no'],pendientes:['Pendiente','t-pen'],nuevos:['Nuevo','t-new'],noSigues:['Te sigue','t-no']};
 
+const DESC={
+  fueron:['Personas que te seguían en tu revisión anterior y ya no te siguen.','Si alguien aparece aquí, puede que también haya borrado su cuenta o cambiado de usuario.'],
+  noSiguen:['Cuentas que <b>tú sigues</b> y que <b>no te siguen</b> a ti.','Ojo: Instagram también mete aquí cuentas que ya no existen, que cambiaron de usuario o que te bloquearon. Toca la cuenta para comprobarlo: si dice "Esta página no está disponible", no te preocupes por ella.'],
+  pendientes:['Solicitudes que <b>tú enviaste</b> a cuentas privadas y que todavía no te aceptan.','Puedes cancelarlas desde el perfil de cada cuenta.'],
+  nuevos:['Personas que te empezaron a seguir desde tu revisión anterior.',''],
+  noSigues:['Personas que <b>te siguen</b> a ti y que <b>tú no sigues</b> de vuelta.',''],
+  seguidores:['Todas las personas que te siguen.',''],
+  seguidos:['Todas las cuentas que tú sigues.','Puede incluir cuentas que ya no existen.']
+};
+function showDesc(){const [a,b]=DESC[tab]||['',''];$('desc').innerHTML=a+(b?'<small>'+b+'</small>':'');}
 function render(){
   const n=R.fueron?R.fueron.length:null;
   $('headline').textContent=n===null?'Primera revisión lista':n===0?'Nadie te dejó de seguir':n===1?'1 persona te dejó de seguir':n+' personas te dejaron de seguir';
@@ -268,15 +283,23 @@ function render(){
   $('intro').hidden=true;$('hist').hidden=true;$('help').hidden=true;$('res').hidden=false;$('histBtn').hidden=false;
 }
 function tabs(){
+  showDesc();
   $('tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-k="${k}" class="${k===tab?'on':''}" aria-selected="${k===tab}">${l}${R[k]?`<small>${R[k].length}</small>`:''}</button>`).join('');
+}
+function dateFor(u){
+  if(tab==='pendientes')return R.pSince[u]?'Enviada el '+fmt(R.pSince[u]):'';
+  if(tab==='noSiguen'||tab==='seguidos')return R.gSince[u]?'La sigues desde el '+fmt(R.gSince[u]):'';
+  if(tab==='fueron')return R.prevDate?'Se fue entre el '+R.prevDate+' y el '+R.date:'';
+  return R.fSince[u]?'Te sigue desde el '+fmt(R.fSince[u]):'';
 }
 function list(){
   const arr=R[tab],el=$('list');
-  if(arr===null){el.innerHTML='<p class="empty" style="grid-column:1/-1">Esto lo sabrás desde tu segunda descarga.</p>';return}
+  if(arr===null){el.innerHTML='<p class="empty" style="grid-column:1/-1">Esto lo sabrás desde tu segunda descarga: la próxima vez que subas una, FollowBack la compara con esta.</p>';return}
   const s=q.trim().toLowerCase(),shown=arr.filter(u=>u.toLowerCase().includes(s));
-  if(!shown.length){el.innerHTML=`<p class="empty" style="grid-column:1/-1">${s?'Nadie con ese usuario aquí.':'Nadie en esta lista.'}</p>`;return}
+  if(!shown.length){const EMPTY={fueron:'¡Nadie te dejó de seguir desde tu revisión del '+(R.prevDate||'')+'!',nuevos:'Nadie nuevo desde tu revisión del '+(R.prevDate||'')+'.',noSiguen:'¡Todas las cuentas que sigues te siguen de vuelta!',pendientes:'No tienes solicitudes pendientes.'};
+    el.innerHTML=`<p class="empty" style="grid-column:1/-1">${s?'Nadie con ese usuario o nombre aquí.':(EMPTY[tab]||'Nadie en esta lista.')}</p>`;return}
   const tg=TAG[tab];
-  el.innerHTML=shown.slice(0,800).map(u=>{const nm=R.names[u]||'';const since=R.since[u]&&(tab==='pendientes'?'Enviada el ':'Te sigue desde ')+fmt(R.since[u]);
+  el.innerHTML=shown.slice(0,800).map(u=>{const nm=R.names[u]||'';const since=dateFor(u);
     return `<a class="person" href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener"><span class="ava"><i>${esc(((nm.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/)||u.match(/[a-z0-9]/i)||['@'])[0]).toUpperCase())}</i></span><span class="who"><b>@${esc(u)}</b><span>${esc([R.names[u],since].filter(Boolean).join(' · '))}</span></span>${tg?`<span class="tag ${tg[1]}">${tg[0]}</span>`:''}</a>`}).join('');
 }
 function historial(){
@@ -336,7 +359,7 @@ $('demo').addEventListener('click',()=>{
   const names=['vale.mrn','cris_08','andres.vq','mafe_22','jose.alfaro','lu.nails','ari.cr','dani_mtz','sofi.ag','kevin.r10','nati.solis','gabo_cr','paula.mg','sam_ortiz','emi.rojas','fer.chacon','lau.picado','memo_jr','isa.brenes','tomi.vargas','mari.quesada','jp.mora','tienda.lunar','dj.kael'];
   const now=Date.now()/1000;
   const fo=new Map(names.slice(2,22).map((u,i)=>[u,now-86400*(30+i*40)]));
-  const fg=new Map(['andres.vq','mafe_22','jose.alfaro','ari.cr','sofi.ag','nati.solis','gabo_cr','tienda.lunar','dj.kael','kevin.r10'].map(u=>[u,0]));
+  const fg=new Map(['andres.vq','mafe_22','jose.alfaro','ari.cr','sofi.ag','nati.solis','gabo_cr','tienda.lunar','dj.kael','kevin.r10'].map((u,i)=>[u,now-86400*(20+i*55)]));
   const pe=new Map([['studio.luz',now-86400*3],['beto.cr',now-86400*12]]);
   const keep=store;store={last:{followers:['vale.mrn','cris_08',...names.slice(3,22)],date:'18 dic'},history:[{date:'18 dic',nF:21,nG:10,fueron:['nico.q'],nuevos:['ari.cr']},{date:'10 dic',nF:21,nG:9,fueron:[],nuevos:['nico.q','paula.mg']}]};
   $('prob').hidden=true;demoMode=true;compute({followers:fo,following:fg,pending:pe});
